@@ -1,0 +1,118 @@
+{
+  "name": "Add user in Openwebui",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "create-user",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "880f201a-2b13-4280-8f35-fb5503283524",
+      "name": "Webhook",
+      "webhookId": "ee4ee9cf-1e14-43e9-b332-33c083b6cf10"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openwebui.aboutknowledge.com/api/v1/auths/signup",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n \"name\": \"={{$json.body.name}}\",\n \"email\": \"={{$json.body.email}}\",\n \"password\": \"={{$json.body.password}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "ca772b70-2efa-41bc-bf52-820b18cf48ad",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n \"status\": \"user created\"\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        416,
+        0
+      ],
+      "id": "20048f5f-4483-4433-bdfe-f97ef55e2ec5",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {
+    "HTTP Request": [
+      {
+        "json": {
+          "name": "First item",
+          "code": 1
+        }
+      },
+      {
+        "json": {
+          "name": "Second item",
+          "code": 2
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "3fc07157-3664-4938-8573-ffb9e2151d8b",
+  "meta": {
+    "instanceId": "d86529fb52437b2cf5e28e67517aa6f53b72759dfc9b41ba0901b05dd3c89cb8"
+  },
+  "id": "2pp_FJFnEkGAiycXTrZ3o",
+  "tags": []
+}

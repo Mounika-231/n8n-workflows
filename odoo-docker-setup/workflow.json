@@ -1,0 +1,62 @@
+{
+  "name": "odoo docker",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        32,
+        0
+      ],
+      "id": "66f5ef20-68b2-45ae-b384-f8302b7a20e0",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "command": "=docker rm -f odoo-test-app odoo-test-db || true\n\ndocker run -d --name odoo-test-db \\\n-e POSTGRES_USER=odoo \\\n-e POSTGRES_PASSWORD=odoo \\\n-e POSTGRES_DB=postgres \\\npostgres:15\n\nsleep 10\n\ndocker run -d --name odoo-test-app \\\n--link odoo-test-db:db \\\n-p 8080:8069 \\\nodoo:16"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        336,
+        16
+      ],
+      "id": "d70d99fe-577e-4f1d-ac44-d9db164bec43",
+      "name": "Execute a command",
+      "credentials": {
+        "sshPassword": {
+          "id": "et9oi7x9KEmPBVBr",
+          "name": "SSH Password account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Execute a command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "8f0333af-c7ce-4a99-80e9-493a51479870",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d86529fb52437b2cf5e28e67517aa6f53b72759dfc9b41ba0901b05dd3c89cb8"
+  },
+  "id": "N6kz2chqigFhexTsa5Gw9",
+  "tags": []
+}

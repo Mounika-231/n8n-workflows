@@ -1,0 +1,129 @@
+{
+  "name": "create a user in odoo",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "odoo-new",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -128,
+        80
+      ],
+      "id": "1414ee13-6e9e-4308-8814-d8590bf7a6e7",
+      "name": "Webhook",
+      "webhookId": "bbe1f57f-232b-4873-84f2-85504e899871"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b1acd9f5-c7cb-4b2b-9af8-a8da3bb4ad95",
+              "leftValue": "={{$json[\"body\"][\"status\"]}}",
+              "rightValue": "processing",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        80,
+        80
+      ],
+      "id": "0a7be5d5-d41b-4463-abb8-01d3add70931",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "contactName": "={{$json[\"body\"][\"billing\"][\"first_name\"]}} {{$json[\"body\"][\"billing\"][\"last_name\"]}}",
+        "additionalFields": {
+          "address": {
+            "value": {
+              "city": "={{$json[\"body\"][\"billing\"][\"city\"]}}",
+              "country_id": 227,
+              "street": "={{$json[\"body\"][\"billing\"][\"address_1\"]}}",
+              "zip": "={{$json[\"body\"][\"billing\"][\"postcode\"]}}"
+            }
+          },
+          "email": "={{$json[\"body\"][\"billing\"][\"email\"]}}",
+          "phone": "={{$json[\"body\"][\"billing\"][\"phone\"]}}"
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        288,
+        -16
+      ],
+      "id": "1fd9499e-5944-4daf-9d83-42c46eaefecb",
+      "name": "Create a contact",
+      "credentials": {
+        "odooApi": {
+          "id": "wJ0V2eNHrCoeEJ6s",
+          "name": "Odoo account 4"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Create a contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a contact": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "64c3ee9a-61f2-4569-adf5-ea92d7d8de6a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d86529fb52437b2cf5e28e67517aa6f53b72759dfc9b41ba0901b05dd3c89cb8"
+  },
+  "id": "RrU7p7afF26aFIzxlLTg-",
+  "tags": []
+}

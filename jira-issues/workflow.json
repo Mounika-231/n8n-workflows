@@ -1,0 +1,224 @@
+{
+  "name": "Issues in JIRA",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "monday-jira",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -64,
+        16
+      ],
+      "id": "9aec4be7-44f2-4ed6-b294-12ae1f07733f",
+      "name": "Webhook",
+      "webhookId": "bcbb90e6-b027-4c99-b26c-678bef4fed73"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"summary\": \"{{$node['Webhook'].json.body.event.pulseName}}\",\n  \"description\": \"{{$node['Webhook'].json.body.event.pulseId}}\",\n  \"projectKey\": \"INA\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        16
+      ],
+      "id": "77ea5cba-0c09-4323-88dc-1ca35ab9665a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://aboutknowledge.atlassian.net/rest/api/3/issue",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"fields\": {\n    \"project\": {\n      \"key\": \"{{$json.projectKey}}\"\n    },\n    \"summary\": \"{{$json.summary}}\",\n    \"description\": {\n      \"type\": \"doc\",\n      \"version\": 1,\n      \"content\": [\n        {\n          \"type\": \"paragraph\",\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"text\": \"{{$json.description}}\"\n            }\n          ]\n        }\n      ]\n    },\n    \"issuetype\": {\n      \"name\": \"Task\"\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        16
+      ],
+      "id": "46f17147-6570-424c-a07a-798097f3a4e0",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "b3nxonnQF6fYO2Hz",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"challenge\": $json.body.challenge } }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "enableStreaming": false
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        304,
+        -128
+      ],
+      "id": "d6d991aa-8c4e-4e4d-9106-40e3cfb45ec8",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5cb42366-0e5e-4382-9fcf-51ef3c6a1c2a",
+              "leftValue": "={{$json.body.challenge}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        96,
+        16
+      ],
+      "id": "0c125a9f-4e16-4f38-a32b-46cea1e0b6b8",
+      "name": "If"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "connection": "keep-alive",
+            "host": "n8n.aboutknowledge.com",
+            "x-forwarded-scheme": "https",
+            "x-forwarded-proto": "https",
+            "x-forwarded-for": "185.237.7.152",
+            "x-real-ip": "185.237.7.152",
+            "content-length": "102",
+            "x-request-start": "1774849480133",
+            "content-type": "application/json",
+            "accept": "*/*",
+            "user-agent": "node-fetch/1.0 (+https://github.com/bitinn/node-fetch)",
+            "accept-encoding": "gzip,deflate",
+            "traceparent": "00-d0edb3cbdbf90b9bd9adac5913c198d4-0e894c5b5f9a41ad-01"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "challenge": "RzxQ4EXFwjlmK7mrtn40hPRNxOr3mTnHcMdHR8kYJecfuM8uDS5YE9XVq7Setv-H6-jnu9gi6pdUptGTG0_D2Q"
+          },
+          "webhookUrl": "https://n8n.aboutknowledge.com/webhook/monday-jira",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "257dcfb1-dd07-40f7-9639-b74c9322fabc",
+  "meta": {
+    "instanceId": "d86529fb52437b2cf5e28e67517aa6f53b72759dfc9b41ba0901b05dd3c89cb8"
+  },
+  "id": "rbcyiQhft51jXxkZQzWGZ",
+  "tags": []
+}

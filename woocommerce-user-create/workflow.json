@@ -1,0 +1,509 @@
+{
+  "name": "WooCommerence to add user",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "woocommerce-order",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -400,
+        -32
+      ],
+      "id": "a451396d-85b1-4cbc-918d-d3247194c79b",
+      "name": "Webhook",
+      "webhookId": "baf6ff4f-ead8-4fea-86f8-903656ce70c1",
+      "alwaysOutputData": true,
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "url": "https://openwebui.aboutknowledge.com/api/v1/users",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization ",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjEwODA0ODVjLWI2YzktNGI5Yy04MzE4LWY0OGRkMmZlYTJmNCIsImV4cCI6MTc3NTIwMzQxMiwianRpIjoiNjYyNjk4NzYtZGYwMC00ZmM2LWE2YmUtYjM4YjkxOGM4ODg0In0.Zha_RYzhWA-NW0jqDEaAtLtmPosuEGb-_XdPzqbBQwY"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        448,
+        784
+      ],
+      "id": "21ce1bd5-42c9-4925-a794-084a7f2a0a76",
+      "name": "HTTP Request",
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4210a1d3-4f7b-412f-9336-b89943d00885",
+              "name": "email",
+              "value": "={{$json.body.billing.email}}",
+              "type": "string"
+            },
+            {
+              "id": "e23c2cde-f7e7-49ed-8b38-c5aa8baf70f9",
+              "name": "name",
+              "value": "={{$json.body.billing.first_name}} {{$json.body.billing.last_name}}",
+              "type": "string"
+            },
+            {
+              "id": "5f27759a-50c2-4bd7-8b86-cc06671f6d36",
+              "name": "status",
+              "value": "={{$json.body.status}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        80
+      ],
+      "id": "ad9d7201-7e45-4cdf-890c-3a79f2583194",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "17a02c23-1ea6-4590-9b2a-64d8e1d4bc83",
+              "leftValue": "={{$json.status}}",
+              "rightValue": "pending",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "a6c035f6-e2e4-4889-a87b-d4beaa106c01",
+              "leftValue": "={{$json.status}}",
+              "rightValue": "processing",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "af81e2a9-4495-4a96-8c3b-2a0e95deb16e",
+              "leftValue": "={{$json.status}}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        16,
+        80
+      ],
+      "id": "5d5f347c-d22e-4382-aaed-183aad5686c5",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f05871af-c31b-44ca-bc96-c1b4b8abf02d",
+              "leftValue": "{{$json.email}}",
+              "rightValue": "{{$node[\"Edit Fields\"].json[\"email\"]}}",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        656,
+        1136
+      ],
+      "id": "01d9b1a1-1577-4ced-868c-51416bc9ccbb",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openwebui.aboutknowledge.com/api/v1/auths/signup",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n \"name\": \"={{$json.name}}\",\n \"email\": \"={{$json.email}}\",\n \"password\": \"temporary123\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        224,
+        -112
+      ],
+      "id": "8b396302-75ec-493c-a5ba-5f6d73819908",
+      "name": "HTTP Request2"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "connection": "close",
+            "host": "n8n.aboutknowledge.com",
+            "x-forwarded-scheme": "https",
+            "x-forwarded-proto": "https",
+            "x-forwarded-for": "117.213.143.82",
+            "x-real-ip": "117.213.143.82",
+            "content-length": "3536",
+            "user-agent": "WooCommerce/10.5.3 Hookshot (WordPress/6.9.4)",
+            "accept": "*/*",
+            "accept-encoding": "deflate, gzip",
+            "content-type": "application/json",
+            "x-wc-webhook-source": "http://localhost/wordpress/",
+            "x-wc-webhook-topic": "order.created",
+            "x-wc-webhook-resource": "order",
+            "x-wc-webhook-event": "created",
+            "x-wc-webhook-signature": "vqGRFAb+LnMOgqV646ATJjZMTaxjj812xE0385x7/vk=",
+            "x-wc-webhook-id": "4",
+            "x-wc-webhook-delivery-id": "cd454aa270b82d7098fe72fd89b5bd02"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "id": 62,
+            "parent_id": 0,
+            "status": "processing",
+            "currency": "INR",
+            "version": "10.5.3",
+            "prices_include_tax": false,
+            "date_created": "2026-03-12T09:23:49",
+            "date_modified": "2026-03-12T09:54:36",
+            "discount_total": "0.00",
+            "discount_tax": "0.00",
+            "shipping_total": "0.00",
+            "shipping_tax": "0.00",
+            "cart_tax": "0.00",
+            "total": "10.00",
+            "total_tax": "0.00",
+            "customer_id": 1,
+            "order_key": "wc_order_oOtN0XSjlpAyl",
+            "billing": {
+              "first_name": "Banana",
+              "last_name": "User",
+              "company": "",
+              "address_1": "xyz",
+              "address_2": "",
+              "city": "Hosur",
+              "state": "TN",
+              "postcode": "635109",
+              "country": "IN",
+              "email": "banana@aboutknowledge.com",
+              "phone": "9876543276"
+            },
+            "shipping": {
+              "first_name": "Banana",
+              "last_name": "User",
+              "company": "",
+              "address_1": "xyz",
+              "address_2": "",
+              "city": "Hosur",
+              "state": "TN",
+              "postcode": "635109",
+              "country": "IN",
+              "phone": "9876543276"
+            },
+            "payment_method": "cod",
+            "payment_method_title": "Cash on delivery",
+            "transaction_id": "",
+            "customer_ip_address": "::1",
+            "customer_user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+            "created_via": "store-api",
+            "customer_note": "",
+            "date_completed": null,
+            "date_paid": null,
+            "cart_hash": "397508355fb7a173ea9a56e7f00414ef",
+            "number": "62",
+            "meta_data": [
+              {
+                "id": 1163,
+                "key": "_coupons_hash",
+                "value": "d751713988987e9331980363e24189ce"
+              },
+              {
+                "id": 1185,
+                "key": "_debug_log_source_pending_deletion",
+                "value": "place-order-debug-5459e32c"
+              },
+              {
+                "id": 1164,
+                "key": "_fees_hash",
+                "value": "d751713988987e9331980363e24189ce"
+              },
+              {
+                "id": 1162,
+                "key": "_shipping_hash",
+                "value": "64656d37dd2ad316b3e09febf0b4dff2"
+              },
+              {
+                "id": 1165,
+                "key": "_taxes_hash",
+                "value": "d751713988987e9331980363e24189ce"
+              },
+              {
+                "id": 1179,
+                "key": "_wc_order_attribution_device_type",
+                "value": "Desktop"
+              },
+              {
+                "id": 1177,
+                "key": "_wc_order_attribution_session_count",
+                "value": "3"
+              },
+              {
+                "id": 1174,
+                "key": "_wc_order_attribution_session_entry",
+                "value": "http://localhost/wordpress/"
+              },
+              {
+                "id": 1176,
+                "key": "_wc_order_attribution_session_pages",
+                "value": "11"
+              },
+              {
+                "id": 1175,
+                "key": "_wc_order_attribution_session_start_time",
+                "value": "2026-03-12 05:36:40"
+              },
+              {
+                "id": 1172,
+                "key": "_wc_order_attribution_source_type",
+                "value": "typein"
+              },
+              {
+                "id": 1178,
+                "key": "_wc_order_attribution_user_agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+              },
+              {
+                "id": 1173,
+                "key": "_wc_order_attribution_utm_source",
+                "value": "(direct)"
+              },
+              {
+                "id": 1166,
+                "key": "is_vat_exempt",
+                "value": "no"
+              }
+            ],
+            "line_items": [
+              {
+                "id": 48,
+                "name": "OpenWebUI Access",
+                "product_id": 13,
+                "variation_id": 0,
+                "quantity": 1,
+                "tax_class": "",
+                "subtotal": "10.00",
+                "subtotal_tax": "0.00",
+                "total": "10.00",
+                "total_tax": "0.00",
+                "taxes": [],
+                "meta_data": [],
+                "sku": "",
+                "global_unique_id": "",
+                "price": 10,
+                "image": {
+                  "id": "",
+                  "src": ""
+                },
+                "parent_name": null
+              }
+            ],
+            "tax_lines": [],
+            "shipping_lines": [],
+            "fee_lines": [],
+            "coupon_lines": [],
+            "refunds": [],
+            "payment_url": "http://localhost/wordpress/checkout/order-pay/62/?pay_for_order=true&key=wc_order_oOtN0XSjlpAyl",
+            "is_editable": false,
+            "needs_payment": false,
+            "needs_processing": true,
+            "date_created_gmt": "2026-03-12T09:23:49",
+            "date_modified_gmt": "2026-03-12T09:54:36",
+            "date_completed_gmt": null,
+            "date_paid_gmt": null,
+            "currency_symbol": "₹",
+            "_links": {
+              "self": [
+                {
+                  "href": "http://localhost/wordpress/wp-json/wc/v3/orders/62",
+                  "targetHints": {
+                    "allow": [
+                      "GET",
+                      "POST",
+                      "PUT",
+                      "PATCH",
+                      "DELETE"
+                    ]
+                  }
+                }
+              ],
+              "collection": [
+                {
+                  "href": "http://localhost/wordpress/wp-json/wc/v3/orders"
+                }
+              ],
+              "email_templates": [
+                {
+                  "embeddable": true,
+                  "href": "http://localhost/wordpress/wp-json/wc/v3/orders/62/actions/email_templates"
+                }
+              ],
+              "customer": [
+                {
+                  "href": "http://localhost/wordpress/wp-json/wc/v3/customers/1"
+                }
+              ]
+            }
+          },
+          "webhookUrl": "https://n8n.aboutknowledge.com/webhook/woocommerce-order",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [],
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "415d29a8-da53-46f3-b9be-2b75d5809443",
+  "meta": {
+    "instanceId": "d86529fb52437b2cf5e28e67517aa6f53b72759dfc9b41ba0901b05dd3c89cb8"
+  },
+  "id": "6u0noQqzQmwPSeoAAk0xM",
+  "tags": []
+}

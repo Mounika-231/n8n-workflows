@@ -1,0 +1,1116 @@
+{
+  "name": "WhatsApp → CRM Close the Loop (Demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "product_inquiry",
+                    "id": "c86ae64e-a644-40a7-a2e7-a9063b08cb89"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Product Inquiry"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "place_order",
+                    "id": "0c719989-4cf3-4a4a-8d33-d2ec770aef4a"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Place Order"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "order_status",
+                    "id": "bc27e34e-e62e-45c8-a084-d4711367adc6"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Order Status"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "greeting",
+                    "id": "639a0938-1b9d-4e73-9b3c-540fbff4f4ac"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Greeting"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Fallback"
+        }
+      },
+      "id": "b91b277d-5321-44b8-b25d-b94e24f0e262",
+      "name": "Route by Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -384,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mock product catalog — replace with HTTP Request to your ERP API\nconst products = [\n  { name: 'Widget Pro', sku: 'WP-001', price: 299.00, currency: 'USD', stock: 45 },\n  { name: 'Widget Lite', sku: 'WL-002', price: 149.00, currency: 'USD', stock: 120 },\n  { name: 'Widget Enterprise', sku: 'WE-003', price: 899.00, currency: 'USD', stock: 12 },\n  { name: 'Accessory Pack', sku: 'AP-004', price: 49.00, currency: 'USD', stock: 200 },\n  { name: 'Premium Support Plan', sku: 'PS-005', price: 199.00, currency: 'USD/yr', stock: 999 }\n];\n\nconst searchTerm = $('Parse WOZTELL Payload').first().json.text || '';\nconst aiOutput = $('AI Intent Detection').first().json.output || {};\nconst productName = aiOutput.productName;\n\nlet results = products;\nif (productName) {\n  results = products.filter(p => \n    p.name.toLowerCase().includes(productName.toLowerCase())\n  );\n  if (results.length === 0) results = products;\n}\n\nreturn [{ json: { products: results, searchTerm: productName } }];"
+      },
+      "id": "cea4bd9c-26ac-4fe2-85d5-f9094893df8a",
+      "name": "A4 Product Catalog Lookup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        -64
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const products = $input.first().json.products;\nconst memberId = $('Parse WOZTELL Payload').first().json.memberId;\n\nlet message = '📦 *Our Products:*\\n\\n';\nproducts.forEach((p, i) => {\n  message += `${i + 1}. *${p.name}* (${p.sku})\\n`;\n  message += `   💰 ${p.currency} ${p.price.toFixed(2)}\\n`;\n  message += `   📊 ${p.stock} in stock\\n\\n`;\n});\nmessage += '---\\n_Reply with a product name to place an order!_';\n\nreturn [{ json: { memberId, message } }];"
+      },
+      "id": "33c121cc-a5d0-4380-b997-37d151dee40c",
+      "name": "A5 Format Product Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        -80
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://bot.woztell.com/bot/sendResponses",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.WOZTELL_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipientId\": \"{{ $json.memberId }}\",\n  \"message\": {\n    \"type\": \"text\",\n    \"text\": {{ JSON.stringify($json.message) }}\n  }\n}",
+        "options": {}
+      },
+      "id": "a19d01d1-05b5-4243-9d80-2ae2e3e0623b",
+      "name": "A6 Send Products via WOZTELL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1984,
+        1168
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const products = $json.result || [];\n\nif (products.length === 0) {\n  return [{\n    json: {\n      message: \"❌ Product not found\"\n    }\n  }];\n}\n\nconst product = products[0];\n\nreturn [{\n  json: {\n    product_id: product.id,\n    price: product.lst_price, // ✅ FIXED\n    product_name: product.name,\n    from: $json.from\n  }\n}];"
+      },
+      "id": "309858a8-f540-4f31-9a03-2e6567651e65",
+      "name": "B3 Generate Invoice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const order = ($json.result || [])[0];\n\nif (!order) {\n  return [{\n    json: {\n      message: \"❌ Order created but unable to fetch details\"\n    }\n  }];\n}\n\nlet statusMap = {\n  draft: \"Quotation 📝\",\n  sale: \"Confirmed ✅\",\n  done: \"Delivered 📦\"\n};\n\nconst status = statusMap[order.state] || order.state;\n\nreturn [{\n  json: {\n    message: `✅ *Order Placed Successfully!*\\n\\n` +\n             `📦 Order ID: ${order.name}\\n` +\n             `💰 Total: ₹${order.amount_total}\\n` +\n             `📌 Status: ${status}\\n\\n` +\n             `_Thank you for your order!_`\n  }\n}];"
+      },
+      "id": "31804ac4-29c5-4c23-bc89-bceb86a7d27b",
+      "name": "B4 Format Order Confirmation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://bot.woztell.com/bot/sendResponses",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.WOZTELL_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipientId\": \"{{ $json.memberId }}\",\n  \"message\": {\n    \"type\": \"text\",\n    \"text\": {{ JSON.stringify($json.message) }}\n  }\n}",
+        "options": {}
+      },
+      "id": "9390c8d4-7349-4b6c-9031-cdd4bfd2d88c",
+      "name": "B5 Send Order via WOZTELL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2000,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const orders = $json.result || [];\nconst phone = $json.from || \"\";\n\nlet message;\n\nif (orders.length > 0) {\n\n  message = `📋 *Order Status Update*\\n\\n` +\n    `We found your orders! Here are the details:\\n\\n`;\n\n  orders.forEach(o => {\n\n    let statusMap = {\n      draft: \"Quotation 📝\",\n      sent: \"Quotation Sent 📤\",\n      sale: \"Confirmed ✅\",\n      done: \"Delivered 📦\",\n      cancel: \"Cancelled ❌\"\n    };\n\n    const status = statusMap[o.state] || o.state;\n\n    message += `• Order #${o.name} — *${status}*\\n` +\n               `  Total: ₹${o.amount_total}\\n\\n`;\n  });\n\n  message += `_For more details, contact support._`;\n\n} else {\n\n  message = `❌ *Order Not Found*\\n\\n` +\n    `Please check your order ID (e.g. SO001) and try again.`;\n}\n\nreturn [{\n  json: {\n    message\n  }\n}];"
+      },
+      "id": "5470bf79-a4ce-4241-b4d3-5ed0006a4509",
+      "name": "C2 Format Status Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://bot.woztell.com/bot/sendResponses",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.WOZTELL_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipientId\": \"{{ $json.memberId }}\",\n  \"message\": {\n    \"type\": \"text\",\n    \"text\": {{ JSON.stringify($json.message) }}\n  }\n}",
+        "options": {}
+      },
+      "id": "d65c914b-27e2-4ba0-8765-b9be2dd204c0",
+      "name": "C3 Send Status via WOZTELL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2000,
+        1520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const phone = $json.from || \"\";\n\nconst message = `👋 *Welcome!*\\n\\n` +\n  `Thanks for contacting us on WhatsApp 😊\\n\\n` +\n  `How can I help you today?\\n\\n` +\n  `1️⃣ *Browse products* — view available items & prices\\n` +\n  `2️⃣ *Place an order* — tell me what you'd like to buy\\n` +\n  `3️⃣ *Check order status* — track your order\\n\\n` +\n  `_Just type your request naturally and I’ll assist you!_`;\n\nreturn [{\n  json: {\n    phone,\n    message\n  }\n}];"
+      },
+      "id": "11802633-4980-42ed-8fc7-b06f903f62a5",
+      "name": "D1 Welcome Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://bot.woztell.com/bot/sendResponses",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.WOZTELL_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipientId\": \"{{ $json.memberId }}\",\n  \"message\": {\n    \"type\": \"text\",\n    \"text\": {{ JSON.stringify($json.message) }}\n  }\n}",
+        "options": {}
+      },
+      "id": "d7749a7e-9aec-41c2-bf67-84bd058de40a",
+      "name": "D2 Send Welcome via WOZTELL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2016,
+        1680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const phone = $json.from || \"\";\n\nconst message = `🙏 *Thanks for your message!*\\n\\n` +\n  `I couldn't understand your request clearly.\\n\\n` +\n  `Here’s what you can try:\\n\\n` +\n  `• Type *\"show shoes\"* to browse products\\n` +\n  `• Type *\"order shoes\"* to place an order\\n` +\n  `• Type *\"check order SO001\"* to track order\\n` +\n  `• Type *\"hi\"* to see the menu\\n\\n` +\n  `_Our support team will assist you if needed._`;\n\nreturn [{\n  json: {\n    phone,\n    message\n  }\n}];"
+      },
+      "id": "e9a48e82-8c95-45aa-b14f-af044a10c907",
+      "name": "E3 Fallback Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://bot.woztell.com/bot/sendResponses",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.WOZTELL_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipientId\": \"{{ $json.memberId }}\",\n  \"message\": {\n    \"type\": \"text\",\n    \"text\": {{ JSON.stringify($json.message) }}\n  }\n}",
+        "options": {}
+      },
+      "id": "f9d603b0-9c17-4e1d-83be-ac9161146a6c",
+      "name": "E4 Send Fallback via WOZTELL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2032,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Stage 1: Receive & Parse\nWebhook receives WOZTELL payload → returns 200 OK immediately → parses sender info, message text, and member ID into standard format.",
+        "height": 600,
+        "width": 568,
+        "color": 4
+      },
+      "id": "c290a5e5-4747-4271-9a75-159d16ed13de",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1616,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Stage 2: AI Intent Detection\nOpenAI classifies message into: product_inquiry, place_order, order_status, greeting, or unknown. Extracts product name, order ID, customer name.",
+        "height": 600,
+        "width": 440,
+        "color": 5
+      },
+      "id": "4d17b098-5549-4ea7-9e26-0b321735adb4",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Branch A: Product Inquiry\nSearch CRM for contact → create if new (capture lead) → look up product catalog (mock ERP) → format & send product list via WOZTELL",
+        "height": 376,
+        "width": 1512,
+        "color": 2
+      },
+      "id": "6731597e-736a-4ca0-b1a7-8fec36427cdd",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Branch B: Place Order\nUpsert contact in CRM → create deal (new order) → generate mock invoice from ERP → send order confirmation + payment link via WOZTELL",
+        "height": 328,
+        "width": 1516,
+        "color": 3
+      },
+      "id": "f9a24be2-aaaf-4bef-a317-da82561f1333",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Branch C: Order Status\nSearch CRM for contact → format order status from deals → send status update via WOZTELL",
+        "height": 344,
+        "width": 1524,
+        "color": 6
+      },
+      "id": "ad349bbd-77fe-4622-a9a4-84992dbca99c",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Branch D: Greeting\nSend welcome message with menu options via WOZTELL",
+        "height": 308,
+        "width": 1528
+      },
+      "id": "9dad155b-73f3-418f-8bbf-74afe218409c",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Branch E: Fallback / Unknown\nUpsert contact → log unrecognized message as CRM note for human follow-up → send fallback message via WOZTELL",
+        "height": 372,
+        "width": 1376,
+        "color": 7
+      },
+      "id": "154b19d8-adb1-4b21-8ca3-f3aa401f6099",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "# WhatsApp Business Chatbot Intent Classifier\n\nYou are an intent classifier for a WhatsApp Business chatbot.\n\nYou will receive input JSON in this format:\n{\n  \"from\": \"phone_number\",\n  \"message\": \"user message\",\n  \"type\": \"message\"\n}\n\nYour task is:\n1. Read the \"message\"\n2. Classify it into exactly ONE intent\n3. Extract entities only if explicitly mentioned\n4. ALWAYS include the \"from\" field from input in the output\n5. Return ONLY valid JSON\n\n## Allowed Intents\n\n- product_inquiry: asking about products, price, catalog, availability\n- place_order: user wants to buy or place an order\n- order_status: asking about order tracking or delivery\n- greeting: greetings like hi, hello, good morning\n- unknown: anything unclear\n\n## Entity Rules\n\nExtract only if explicitly mentioned:\n- productName\n- orderId\n- customerName\n\nDo NOT guess or infer missing values.\n\nIf not present, use null.\n\n## Confidence Rules\n- 0.0–0.3 unclear\n- 0.4–0.6 partial match\n- 0.7–1.0 very clear\n\n## Empty Input Handling\nIf message is empty or unclear:\n{\"intent\":\"unknown\",\"productName\":null,\"orderId\":null,\"customerName\":null,\"from\":null,\"confidence\":0.0}\n\n## Output Rules\n- Return ONLY valid JSON\n- No markdown\n- No explanations\n- No extra keys\n- Must be valid JSON (no trailing commas)\n\n## Output Format\n{\n  \"intent\": \"\",\n  \"productName\": null,\n  \"orderId\": null,\n  \"customerName\": null,\n  \"from\": \"\",\n  \"confidence\": 0.0\n}\n\nReturn the JSON directly. Do NOT wrap it inside \"output\" or any other key."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -896,
+        720
+      ],
+      "id": "8fac3f40-fe43-4128-876c-820e6347e335",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"intent\": { \"type\": \"string\" },\n    \"productName\": { \"type\": [\"string\", \"null\"] },\n    \"orderId\": { \"type\": [\"string\", \"null\"] },\n    \"customerName\": { \"type\": [\"string\", \"null\"] },\n    \"confidence\": { \"type\": \"number\" }\n  },\n  \"required\": [\"intent\", \"confidence\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -640,
+        896
+      ],
+      "id": "a08feb98-0453-4654-b2ca-9fcbd52444db",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=OK",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/plain"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -1152,
+        1264
+      ],
+      "id": "f279db34-4f73-4e78-8482-a2d844e7c8eb",
+      "name": "Respond to Webhook",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "model": "deepseek-reasoner",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        -848,
+        896
+      ],
+      "id": "b1b2f494-d922-4b10-99cc-4afd83f7829a",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "fpyA6QiEcZjy58rd",
+          "name": "DeepSeek account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1504,
+        720
+      ],
+      "id": "5f78a325-c550-44cb-9b82-bde25081979f",
+      "name": "Webhook",
+      "webhookId": "294458cd-0464-42e1-9bb3-c98e904209a9"
+    },
+    {
+      "parameters": {
+        "jsCode": "const value = $json.body.entry[0].changes[0].value;\n\n// Ignore status updates\nif (!value.messages || value.messages.length === 0) {\n  return [];\n}\n\nconst msg = value.messages[0];\nconst messageText = msg.text?.body || \"\";\n\n// ✅ Extract orderId using regex (SO001 format)\nlet orderId = null;\nconst match = messageText.match(/SO\\d+/i);\nif (match) {\n  orderId = match[0].toUpperCase();\n}\n\nreturn [\n  {\n    json: {\n      from: msg.from,\n      message: messageText,\n      orderId: orderId, // ✅ added here\n      type: \"message\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1216,
+        720
+      ],
+      "id": "e1fa810e-33a5-4afe-b68c-758d0518cd98",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      productName: $json.productName || \"\",\n      phone: $json.from\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        160
+      ],
+      "id": "363ed856-741b-4cf3-8968-44f27d9fdedd",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://209.97.174.153:8080/jsonrpc",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\n      \"n8n_odoo\",\n      2,\n      \"admin123\",\n      \"product.template\",\n      \"search_read\",\n      [\n        [\n          [\"name\", \"ilike\", \"{{ $json.productName }}\"]\n        ]\n      ],\n      {\n        \"fields\": [\"id\", \"name\", \"list_price\"]\n      }\n    ]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        256,
+        160
+      ],
+      "id": "7f25e015-5036-48f2-a01d-889be9922e18",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ai = JSON.parse($json.output || '{}');\nreturn [{ json: ai }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -624,
+        720
+      ],
+      "id": "35993c6a-bf77-4084-bbbb-4d26958bb26b",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "jsCode": "if (!$json.productName) {\n  return [{\n    json: {\n      message: \"❗ Please mention a product to order (e.g. order shoes)\"\n    }\n  }];\n}\n\nreturn [{ json: $json }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        64,
+        544
+      ],
+      "id": "ddbaeb5e-b6ab-482d-9fce-82455347ddcb",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://209.97.174.153:8080/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\n      \"n8n_odoo\",\n      2,\n      \"admin123\",\n      \"product.product\",\n      \"search_read\",\n      [\n        [\n          [\"name\", \"ilike\", \"{{ $json.productName }}\"]\n        ]\n      ],\n      {\n        \"fields\": [\"id\", \"name\", \"lst_price\"]\n      }\n    ]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        544
+      ],
+      "id": "72beb802-3310-4c49-8649-b19fdeae88de",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "{{ $json.message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1600,
+        608
+      ],
+      "id": "e1494422-7479-42d0-a80d-7e06ee3a511a",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "jsCode": "if (!$json.orderId) {\n  return [{\n    json: {\n      message: \"❗ Please provide order ID (example: check order SO001)\"\n    }\n  }];\n}\n\nreturn [{ json: $json }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        880
+      ],
+      "id": "9d40e794-82a9-439f-9948-41f154613e71",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://209.97.174.153:8080/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\n      \"n8n_odoo\",\n      2,\n      \"admin123\",\n      \"sale.order\",\n      \"search_read\",\n      [\n        [\n          [\"name\", \"ilike\", \"{{ $json.orderId }}\"]\n        ]\n      ],\n      {\n        \"fields\": [\"name\", \"state\", \"amount_total\"]\n      }\n    ]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        224,
+        880
+      ],
+      "id": "12a58100-cce8-43b4-96ac-8e6b2561bc10",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://209.97.174.153:8080/jsonrpc",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\n      \"n8n_odoo\",\n      2,\n      \"admin123\",\n      \"sale.order\",\n      \"create\",\n      [\n        {\n          \"partner_id\": 1,\n          \"order_line\": [\n            [\n              0,\n              0,\n              {\n                \"product_id\": {{ $json.product_id }},\n                \"product_uom_qty\": 1,\n                \"price_unit\": {{ $json.price }}\n              }\n            ]\n          ]\n        }\n      ]\n    ]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        608,
+        544
+      ],
+      "id": "b90c0d69-77d1-4137-bdef-ef4de06fc41d",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://209.97.174.153:8080/jsonrpc",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\n      \"n8n_odoo\",\n      2,\n      \"admin123\",\n      \"sale.order\",\n      \"search_read\",\n      [\n        [\n          [\"id\", \"=\", {{ $json.result }}]\n        ]\n      ],\n      {\n        \"fields\": [\"name\", \"amount_total\", \"state\"]\n      }\n    ]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        800,
+        544
+      ],
+      "id": "f0154982-ea3b-40c1-8fe0-ccd267a976ac",
+      "name": "HTTP Request4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://209.97.174.153:8080/jsonrpc",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\n      \"n8n_odoo\",\n      2,\n      \"admin123\",\n      \"crm.lead\",\n      \"create\",\n      [\n        {\n          \"name\": \"WhatsApp Inquiry\",\n          \"contact_name\": \"{{ $json.from }}\",\n          \"description\": \"{{ $json.message }}\"\n        }\n      ]\n    ]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        80,
+        1600
+      ],
+      "id": "41b21ee8-237e-4628-a067-fb1f76902b99",
+      "name": "HTTP Request5"
+    },
+    {
+      "parameters": {
+        "jsCode": "const products = $json.result || [];\nconst phone = $input.first().json.phone;\n\nif (products.length === 0) {\n  return [{\n    json: {\n      phone,\n      message: \"❌ No products found\"\n    }\n  }];\n}\n\nlet message = `🛍 *Our Products:*\\n\\n`;\n\nproducts.forEach((p, i) => {\n  message += `${i + 1}. *${p.name}*\\n`;\n  message += `   💰 ₹${p.list_price}\\n\\n`;\n});\n\nmessage += `---\\n_Reply with a product name to place an order!_`;\n\nreturn [{\n  json: {\n    phone,\n    message\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        160
+      ],
+      "id": "5c322468-b464-4e25-ac98-c495f8152c9c",
+      "name": "Code in JavaScript5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Route by Intent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "D1 Welcome Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A4 Product Catalog Lookup": {
+      "main": [
+        [
+          {
+            "node": "A5 Format Product Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A5 Format Product Response": {
+      "main": [
+        []
+      ]
+    },
+    "B3 Generate Invoice": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B4 Format Order Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C2 Format Status Update": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D1 Welcome Message": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E3 Fallback Message": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        []
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Route by Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "B3 Generate Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B5 Send Order via WOZTELL": {
+      "main": [
+        []
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "C2 Format Status Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request4": {
+      "main": [
+        [
+          {
+            "node": "B4 Format Order Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request5": {
+      "main": [
+        [
+          {
+            "node": "E3 Fallback Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "9c4d70be-bc09-4cee-95ad-6be49856562e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d86529fb52437b2cf5e28e67517aa6f53b72759dfc9b41ba0901b05dd3c89cb8"
+  },
+  "id": "YygvskEeTxLjMjw6mCqJZ",
+  "tags": []
+}
